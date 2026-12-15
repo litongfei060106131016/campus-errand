@@ -1,0 +1,83 @@
+{
+  "users": [
+    {
+      "id": "u_seed_1",
+      "username": "demo",
+      "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
+      "role": "both",
+      "campus": "east",
+      "phone": "13800000000",
+      "nickname": "同学小明",
+      "createdAt": "2026-12-15T07:06:50.468Z"
+    },
+    {
+      "id": "u_mxocz5gopn6t",
+      "username": "runner2",
+      "password": "6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090",
+      "role": "both",
+      "campus": "west",
+      "phone": "",
+      "nickname": "跑腿小王",
+      "createdAt": "2026-12-15T07:06:50.856Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "o_seed_1",
+      "title": "帮忙取快递",
+      "description": "菜鸟驿站到了一个快递，帮忙取一下送到宿舍楼下",
+      "type": "express",
+      "fromCampus": "east",
+      "fromLocation": "东区菜鸟驿站",
+      "toCampus": "east",
+      "toLocation": "东区 3 号楼下",
+      "reward": 5,
+      "status": "pending",
+      "creatorId": "u_seed_1",
+      "creatorName": "同学小明",
+      "runnerId": null,
+      "runnerName": null,
+      "createdAt": "2026-12-15T07:06:50.469Z",
+      "acceptedAt": null,
+      "completedAt": null
+    },
+    {
+      "id": "o_seed_2",
+      "title": "带一份外卖",
+      "description": "从西区南门带一份黄焖鸡到东区图书馆，到了电话联系",
+      "type": "food",
+      "fromCampus": "west",
+      "fromLocation": "西区南门",
+      "toCampus": "east",
+      "toLocation": "东区图书馆门口",
+      "reward": 8,
+      "status": "pending",
+      "creatorId": "u_seed_1",
+      "creatorName": "同学小明",
+      "runnerId": null,
+      "runnerName": null,
+      "createdAt": "2026-12-15T06:06:50.469Z",
+      "acceptedAt": null,
+      "completedAt": null
+    },
+    {
+      "id": "o_mxocz5avb5ly",
+      "title": "测试打印",
+      "description": "打印讲义",
+      "type": "print",
+      "fromCampus": "west",
+      "fromLocation": "西区打印店",
+      "toCampus": "east",
+      "toLocation": "东区教学楼",
+      "reward": 6,
+      "status": "completed",
+      "creatorId": "u_seed_1",
+      "creatorName": "同学小明",
+      "runnerId": "u_mxocz5gopn6t",
+      "runnerName": "跑腿小王",
+      "createdAt": "2026-12-15T07:06:50.647Z",
+      "acceptedAt": "2026-12-15T07:06:51.037Z",
+      "completedAt": "2026-12-15T07:06:51.075Z"
+    }
+  ]
+}

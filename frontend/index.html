@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>校园跑腿 · 两校区互通</title>
+<style>
+  :root{
+    --primary:#4f46e5; --primary-dark:#4338ca; --primary-light:#eef2ff;
+    --accent:#f59e0b; --green:#10b981; --red:#ef4444;
+    --ink:#1e293b; --ink-2:#475569; --ink-3:#94a3b8;
+    --line:#e2e8f0; --bg:#f1f5f9; --card:#fff; --shadow:0 8px 24px rgba(15,23,42,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer;border:none;outline:none}
+  input,select,textarea{font-family:inherit;outline:none}
+
+  /* ---------- 顶部栏 ---------- */
+  .topbar{position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 1px 0 var(--line)}
+  .topbar-inner{max-width:1120px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;color:var(--primary)}
+  .brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--primary),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+  .brand small{display:block;font-size:11px;font-weight:500;color:var(--ink-3)}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .mode-tag{font-size:11px;padding:4px 9px;border-radius:999px;background:#f1f5f9;color:var(--ink-2);white-space:nowrap}
+  .mode-tag.online{background:#ecfdf5;color:#059669}
+  .user-chip{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2)}
+  .avatar{width:30px;height:30px;border-radius:50%;background:var(--primary-light);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700}
+
+  /* ---------- Hero ---------- */
+  .hero{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}
+  .hero-inner{max-width:1120px;margin:0 auto;padding:34px 20px 30px}
+  .hero h1{font-size:26px;font-weight:800;letter-spacing:.5px}
+  .hero p{opacity:.85;margin-top:6px;font-size:14px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+  .stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 16px}
+  .stat b{display:block;font-size:24px;font-weight:800}
+  .stat span{font-size:12px;opacity:.85}
+
+  /* ---------- 标签导航 ---------- */
+  .tabs-wrap{position:sticky;top:67px;z-index:40;background:#fff;border-bottom:1px solid var(--line)}
+  .tabs{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+  .tab{padding:14px 18px;font-size:14px;font-weight:600;color:var(--ink-3);border-bottom:3px solid transparent;white-space:nowrap;background:none;transition:.15s}
+  .tab:hover{color:var(--primary)}
+  .tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+
+  /* ---------- 主体 ---------- */
+  main{max-width:1120px;margin:0 auto;padding:24px 20px 60px}
+  .panel{display:none}
+  .panel.active{display:block}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px}
+  .panel-head h2{font-size:19px;font-weight:800}
+  .panel-head .sub{font-size:13px;color:var(--ink-3);margin-top:2px}
+
+  /* 筛选栏 */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .filters select,.filters input{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--ink);min-width:140px}
+  .filters select:focus,.filters input:focus{border-color:var(--primary)}
+
+  /* 订单卡片 */
+  .order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .order-card{background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--shadow);border:1px solid transparent;transition:.18s;display:flex;flex-direction:column}
+  .order-card:hover{transform:translateY(-3px);border-color:var(--primary-light);box-shadow:0 14px 32px rgba(79,70,229,.12)}
+  .oc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px}
+  .badge.type{background:var(--primary-light);color:var(--primary)}
+  .badge.status-pending{background:#fffbeb;color:#d97706}
+  .badge.status-accepted{background:#eff6ff;color:#2563eb}
+  .badge.status-completed{background:#ecfdf5;color:#059669}
+  .badge.status-cancelled{background:#f1f5f9;color:#64748b}
+  .oc-title{font-size:16px;font-weight:700;margin-bottom:6px;line-height:1.35}
+  .oc-desc{font-size:13px;color:var(--ink-2);min-height:36px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .oc-route{margin:13px 0;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--ink-2)}
+  .oc-route .line{display:flex;align-items:center;gap:7px;margin:3px 0}
+  .oc-route .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .dot.from{background:var(--accent)} .dot.to{background:var(--green)}
+  .oc-route .camp{font-weight:700;color:var(--ink)}
+  .oc-bottom{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px dashed var(--line)}
+  .reward{font-size:20px;font-weight:800;color:var(--red)}
+  .reward small{font-size:12px;font-weight:600}
+  .oc-meta{font-size:11px;color:var(--ink-3);margin-top:6px}
+  .oc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+  .btn{padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;transition:.15s}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-dark)}
+  .btn-ghost{background:#fff;color:var(--ink-2);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--primary);color:var(--primary)}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-danger{background:#fff;color:var(--red);border:1px solid #fecaca}
+  .btn-block{width:100%;padding:11px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* 发布表单 */
+  .form-card{background:#fff;border-radius:16px;padding:24px;box-shadow:var(--shadow);max-width:720px}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .field{margin-bottom:16px;flex:1}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:7px;color:var(--ink-2)}
+  .field label .req{color:var(--red)}
+  .field input,.field select,.field textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:14px;color:var(--ink);background:#fff;transition:.15s}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+  .field textarea{resize:vertical;min-height:80px}
+  .form-tip{font-size:12px;color:var(--ink-3);margin-top:3px}
+
+  /* 我的订单 子标签 */
+  .subtabs{display:flex;gap:8px;margin-bottom:18px}
+  .subtab{padding:8px 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink-2)}
+  .subtab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+  /* 个人中心 */
+  .profile-grid{display:grid;grid-template-columns:300px 1fr;gap:20px}
+  .profile-card{background:#fff;border-radius:16px;padding:24px;box-shadow:var(--shadow);text-align:center}
+  .profile-card .big-avatar{width:74px;height:74px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#7c3aed);color:#fff;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+  .profile-card h3{font-size:18px}
+  .profile-card .role{display:inline-block;margin-top:8px;font-size:12px;padding:4px 10px;border-radius:999px;background:var(--primary-light);color:var(--primary);font-weight:600}
+  .info-list{margin-top:18px;text-align:left;font-size:13px}
+  .info-list div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+  .info-list span{color:var(--ink-3)}
+  .info-list b{color:var(--ink-2);font-weight:600}
+  .overview-card{background:#fff;border-radius:16px;padding:24px;box-shadow:var(--shadow)}
+  .overview-card h3{font-size:16px;margin-bottom:16px}
+  .mini-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .mini-stat{background:var(--bg);border-radius:12px;padding:16px}
+  .mini-stat b{font-size:26px;display:block;color:var(--primary)}
+  .mini-stat span{font-size:12px;color:var(--ink-3)}
+
+  /* 弹窗 */
+  .modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .modal-mask.show{display:flex}
+  .modal{background:#fff;border-radius:18px;width:100%;max-width:440px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto}
+  .modal h3{font-size:20px;margin-bottom:6px}
+  .modal .modal-sub{font-size:13px;color:var(--ink-3);margin-bottom:20px}
+  .auth-switch{margin-top:16px;text-align:center;font-size:13px;color:var(--ink-3)}
+  .auth-switch a{color:var(--primary);font-weight:600;cursor:pointer}
+  .detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .detail-row span{color:var(--ink-3)}
+  .detail-row b{color:var(--ink);text-align:right;max-width:60%}
+  .modal-close{float:right;font-size:22px;color:var(--ink-3);background:none;line-height:1}
+
+  /* 空状态 & Toast */
+  .empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--ink-3)}
+  .empty .icon{font-size:48px;display:block;margin-bottom:12px}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:10px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.error{background:var(--red)}
+
+  @media(max-width:640px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .form-row{grid-template-columns:1fr}
+    .profile-grid{grid-template-columns:1fr}
+    .hero h1{font-size:21px}
+    .brand small{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">🏃</div>
+      <div>校园跑腿<small>两校区互通 · 轻松跑腿</small></div>
+    </div>
+    <div class="top-actions">
+      <span class="mode-tag" id="modeTag">连接中…</span>
+      <div class="user-chip" id="userChip" style="display:none">
+        <div class="avatar" id="navAvatar">我</div>
+        <span id="navName"></span>
+        <button class="btn btn-ghost" id="logoutBtn" style="padding:5px 10px">退出</button>
+      </div>
+      <button class="btn btn-primary" id="authBtn">登录 / 注册</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <h1>校园跑腿 · 让距离不再是问题</h1>
+    <p>东校区 ⇄ 西校区，取快递、带外卖、打印资料，一键发布，同学帮忙。</p>
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>全部任务</span></div>
+      <div class="stat"><b id="stPending">0</b><span>待接单</span></div>
+      <div class="stat"><b id="stAccepted">0</b><span>进行中</span></div>
+      <div class="stat"><b id="stCompleted">0</b><span>已完成</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="tabs-wrap">
+  <nav class="tabs">
+    <button class="tab active" data-tab="hall">🛒 任务大厅</button>
+    <button class="tab" data-tab="publish">➕ 发布跑腿</button>
+    <button class="tab" data-tab="mine">📋 我的订单</button>
+    <button class="tab" data-tab="profile">👤 个人中心</button>
+  </nav>
+</div>
+
+<main>
+  <!-- 任务大厅 -->
+  <section class="panel active" id="panel-hall">
+    <div class="panel-head">
+      <div><h2>任务大厅</h2><div class="sub">看看有什么可以帮忙的</div></div>
+    </div>
+    <div class="filters">
+      <select id="fType"><option value="">全部类型</option></select>
+      <select id="fCampus"><option value="">全部校区</option></select>
+      <select id="fStatus"><option value="">全部状态</option></select>
+      <input id="fSearch" placeholder="搜索标题…">
+    </div>
+    <div class="order-grid" id="hallList"></div>
+  </section>
+
+  <!-- 发布跑腿 -->
+  <section class="panel" id="panel-publish">
+    <div class="panel-head"><div><h2>发布跑腿</h2><div class="sub">填写需求，等待同学接单</div></div></div>
+    <div class="form-card">
+      <div class="field">
+        <label>任务标题 <span class="req">*</span></label>
+        <input id="pTitle" placeholder="例如：帮忙取个快递">
+      </div>
+      <div class="field">
+        <label>详细描述</label>
+        <textarea id="pDesc" placeholder="补充说明，例如取件码、送达方式等"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>任务类型 <span class="req">*</span></label>
+          <select id="pType"></select>
+        </div>
+        <div class="field">
+          <label>酬劳（元）<span class="req">*</span></label>
+          <input id="pReward" type="number" min="0" step="1" value="5">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>起点校区 <span class="req">*</span></label>
+          <select id="pFromCampus"></select>
+        </div>
+        <div class="field">
+          <label>起点位置 <span class="req">*</span></label>
+          <input id="pFrom" placeholder="例如：东区菜鸟驿站">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>终点校区 <span class="req">*</span></label>
+          <select id="pToCampus"></select>
+        </div>
+        <div class="field">
+          <label>终点位置 <span class="req">*</span></label>
+          <input id="pTo" placeholder="例如：东区 3 号楼下">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" id="publishBtn" style="margin-top:6px">发布任务</button>
+    </div>
+  </section>
+
+  <!-- 我的订单 -->
+  <section class="panel" id="panel-mine">
+    <div class="panel-head"><div><h2>我的订单</h2><div class="sub">我发布的和我接取的</div></div></div>
+    <div class="subtabs">
+      <button class="subtab active" data-mine="created">我发布的</button>
+      <button class="subtab" data-mine="accepted">我接取的</button>
+    </div>
+    <div class="order-grid" id="mineList"></div>
+  </section>
+
+  <!-- 个人中心 -->
+  <section class="panel" id="panel-profile">
+    <div class="panel-head"><div><h2>个人中心</h2></div></div>
+    <div id="profileBox"></div>
+  </section>
+</main>
+
+<!-- 登录 / 注册弹窗 -->
+<div class="modal-mask" id="authMask">
+  <div class="modal">
+    <button class="modal-close" data-close="authMask">×</button>
+    <h3 id="authTitle">登录</h3>
+    <div class="modal-sub">使用账号即可发布和接取跑腿任务</div>
+    <form id="authForm">
+      <div class="field"><label>用户名</label><input id="aUser" autocomplete="username" placeholder="用户名"></div>
+      <div class="field"><label>密码</label><input id="aPass" type="password" autocomplete="current-password" placeholder="密码"></div>
+      <div class="field" id="aNickField" style="display:none"><label>昵称</label><input id="aNick" placeholder="显示给他人的名字"></div>
+      <div class="field" id="aPhoneField" style="display:none"><label>手机号（选填）</label><input id="aPhone" placeholder="手机号"></div>
+      <div class="field" id="aRoleField" style="display:none"><label>我的角色</label>
+        <select id="aRole"><option value="both">既可以发布也可以接单</option><option value="customer">只发布任务</option><option value="runner">只接任务</option></select>
+      </div>
+      <div class="field" id="aCampusField" style="display:none"><label>所在校区</label><select id="aCampus"></select></div>
+      <button class="btn btn-primary btn-block" type="submit" id="authSubmit">登录</button>
+    </form>
+    <div class="auth-switch" id="authSwitch">还没有账号？<a id="toRegister">立即注册</a></div>
+  </div>
+</div>
+
+<!-- 订单详情弹窗 -->
+<div class="modal-mask" id="detailMask">
+  <div class="modal">
+    <button class="modal-close" data-close="detailMask">×</button>
+    <h3>任务详情</h3>
+    <div class="modal-sub">订单信息一览</div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+ * 校园跑腿 · 前端逻辑（全部内嵌，无外部依赖）
+ * 自动检测后端：能连上后端则使用 API；否则自动切换为浏览器本地存储模式。
+ * ===================================================================== */
+
+/* ---------- 常量（与后端 api/router.js 保持一致）---------- */
+const CAMPUSES = [{id:'east',name:'东校区'},{id:'west',name:'西校区'}];
+const TYPES = [{id:'express',name:'取快递'},{id:'food',name:'带外卖/代买'},{id:'print',name:'打印资料'},{id:'other',name:'其他'}];
+const STATUS = {pending:'待接单',accepted:'进行中',completed:'已完成',cancelled:'已取消'};
+const API_BASE = (location.protocol === 'file:') ? 'http://localhost:3000/api' : '/api';
+const DB_KEY = 'campus_errand_db';
+const TOKEN_KEY = 'campus_errand_token';
+
+let META = {campuses:CAMPUSES, types:TYPES, statuses:STATUS};
+let ONLINE = false;              // 是否连接后端
+let CURRENT_USER = null;
+let ALL_ORDERS = [];
+let MINE_TAB = 'created';
+
+/* ---------- 工具 ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const campusName = (id) => (META.campuses.find(c=>c.id===id)||{name:id}).name;
+const typeName   = (id) => (META.types.find(t=>t.id===id)||{name:id||'其他'}).name;
+const statusName = (id) => META.statuses[id] || id;
+
+function toast(msg, isError){
+  const t=$('toast'); t.textContent=msg; t.className='toast show'+(isError?' error':'');
+  clearTimeout(t._timer); t._timer=setTimeout(()=>t.className='toast',2200);
+}
+function fmtTime(iso){
+  if(!iso) return '-';
+  const d=new Date(iso); if(isNaN(d)) return iso;
+  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function token(){ return localStorage.getItem(TOKEN_KEY) || ''; }
+function setToken(t){ t ? localStorage.setItem(TOKEN_KEY,t) : localStorage.removeItem(TOKEN_KEY); }
+
+/* ---------- 本地存储（离线模式）---------- */
+function loadDB(){
+  let db;
+  try{ db=JSON.parse(localStorage.getItem(DB_KEY)); }catch(_){ db=null; }
+  if(!db || !db.users || !db.orders){
+    db={users:[{id:'u_local',username:'demo',password:localHash('123456'),role:'both',campus:'east',phone:'',nickname:'同学小明',createdAt:new Date().toISOString()}],orders:[]};
+    const now=Date.now();
+    db.orders=[
+      {id:'local_1',title:'帮忙取快递',description:'菜鸟驿站到了一个快递，帮忙取一下送到宿舍楼下',type:'express',fromCampus:'east',fromLocation:'东区菜鸟驿站',toCampus:'east',toLocation:'东区 3 号楼下',reward:5,status:'pending',creatorId:'u_local',creatorName:'同学小明',runnerId:null,runnerName:null,createdAt:new Date(now).toISOString(),acceptedAt:null,completedAt:null},
+      {id:'local_2',title:'从西区带份外卖',description:'西区南门带一份黄焖鸡到东区图书馆，到了电话联系',type:'food',fromCampus:'west',fromLocation:'西区南门',toCampus:'east',toLocation:'东区图书馆门口',reward:8,status:'pending',creatorId:'u_local',creatorName:'同学小明',runnerId:null,runnerName:null,createdAt:new Date(now-3600000).toISOString(),acceptedAt:null,completedAt:null}
+    ];
+    saveDB(db);
+  }
+  return db;
+}
+function saveDB(db){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+function localHash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h)^s.charCodeAt(i); return 'h'+ (h>>>0).toString(16); }
+function localId(p){ return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+function localApi(method, path, body){
+  const db=loadDB();
+  const pathname=path.split('?')[0];
+  const q=new URLSearchParams((path.split('?')[1]||''));
+  const me=(()=>{ const uid=localStorage.getItem('campus_errand_local_uid'); return uid?db.users.find(u=>u.id===uid):null; })();
+  let m;
+
+  if(method==='GET' && pathname==='/meta') return {code:0,data:META};
+  if(method==='POST' && pathname==='/users/register'){
+    if(!body.username||!body.password) return {code:1,message:'用户名和密码不能为空'};
+    if(db.users.find(u=>u.username===body.username)) return {code:1,message:'用户名已存在'};
+    const u={id:localId('u'),username:body.username,password:localHash(body.password),role:body.role||'both',campus:body.campus||'east',phone:body.phone||'',nickname:body.nick||body.username,createdAt:new Date().toISOString()};
+    db.users.push(u); saveDB(db);
+    localStorage.setItem('campus_errand_local_uid',u.id);
+    return {code:0,data:{user:pub(u)},message:'注册成功'};
+  }
+  if(method==='POST' && pathname==='/users/login'){
+    const u=db.users.find(x=>x.username===body.username);
+    if(!u||u.password!==localHash(body.password||'')) return {code:1,message:'用户名或密码错误'};
+    localStorage.setItem('campus_errand_local_uid',u.id);
+    return {code:0,data:{user:pub(u)},message:'登录成功'};
+  }
+  if(method==='GET' && pathname==='/users/me') return me?{code:0,data:pub(me)}:{code:1,message:'未登录'};
+
+  if(method==='GET' && pathname==='/orders'){
+    let list=[...db.orders];
+    const status=q.get('status'),type=q.get('type'),campus=q.get('campus'),mine=q.get('mine');
+    if(status) list=list.filter(o=>o.status===status);
+    if(type) list=list.filter(o=>o.type===type);
+    if(campus) list=list.filter(o=>o.fromCampus===campus||o.toCampus===campus);
+    if(mine==='created'&&me) list=list.filter(o=>o.creatorId===me.id);
+    if(mine==='accepted'&&me) list=list.filter(o=>o.runnerId===me.id);
+    list.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+    return {code:0,data:list};
+  }
+  if(method==='GET' && (m=pathname.match(/^\/orders\/([^/]+)$/))){
+    const o=db.orders.find(x=>x.id===m[1]); return o?{code:0,data:o}:{code:1,message:'订单不存在'};
+  }
+  if(method==='POST' && pathname==='/orders'){
+    if(!me) return {code:1,message:'请先登录'};
+    const o={id:localId('o'),title:body.title,description:body.description||'',type:body.type||'other',fromCampus:body.fromCampus||'east',fromLocation:body.fromLocation,toCampus:body.toCampus||'east',toLocation:body.toLocation,reward:Number(body.reward)||0,status:'pending',creatorId:me.id,creatorName:me.nickname||me.username,runnerId:null,runnerName:null,createdAt:new Date().toISOString(),acceptedAt:null,completedAt:null};
+    db.orders.push(o); saveDB(db); return {code:0,data:o,message:'发布成功'};
+  }
+  if(method==='POST' && (m=pathname.match(/^\/orders\/([^/]+)\/accept$/))){
+    if(!me) return {code:1,message:'请先登录'};
+    const o=db.orders.find(x=>x.id===m[1]);
+    if(!o) return {code:1,message:'订单不存在'};
+    if(o.status!=='pending') return {code:1,message:'该订单已被接单'};
+    if(o.creatorId===me.id) return {code:1,message:'不能接自己发布的订单'};
+    o.status='accepted'; o.runnerId=me.id; o.runnerName=me.nickname||me.username; o.acceptedAt=new Date().toISOString();
+    saveDB(db); return {code:0,data:o,message:'接单成功'};
+  }
+  if(method==='POST' && (m=pathname.match(/^\/orders\/([^/]+)\/complete$/))){
+    if(!me) return {code:1,message:'请先登录'};
+    const o=db.orders.find(x=>x.id===m[1]);
+    if(!o||o.status!=='accepted') return {code:1,message:'只有进行中的订单可完成'};
+    o.status='completed'; o.completedAt=new Date().toISOString(); saveDB(db);
+    return {code:0,data:o,message:'订单已完成'};
+  }
+  if(method==='POST' && (m=pathname.match(/^\/orders\/([^/]+)\/cancel$/))){
+    if(!me) return {code:1,message:'请先登录'};
+    const o=db.orders.find(x=>x.id===m[1]);
+    if(!o||o.creatorId!==me.id) return {code:1,message:'只有发布者可取消'};
+    if(o.status!=='pending') return {code:1,message:'进行中的订单不可取消'};
+    o.status='cancelled'; saveDB(db); return {code:0,data:o,message:'订单已取消'};
+  }
+  if(method==='DELETE' && (m=pathname.match(/^\/orders\/([^/]+)$/))){
+    if(!me) return {code:1,message:'请先登录'};
+    const i=db.orders.findIndex(x=>x.id===m[1]);
+    if(i<0) return {code:1,message:'订单不存在'};
+    if(db.orders[i].creatorId!==me.id) return {code:1,message:'只有发布者可删除'};
+    db.orders.splice(i,1); saveDB(db); return {code:0,data:null,message:'已删除'};
+  }
+  if(method==='GET' && pathname==='/stats'){
+    return {code:0,data:{total:db.orders.length,pending:db.orders.filter(o=>o.status==='pending').length,accepted:db.orders.filter(o=>o.status==='accepted').length,completed:db.orders.filter(o=>o.status==='completed').length,myPublished:me?db.orders.filter(o=>o.creatorId===me.id).length:0,myAccepted:me?db.orders.filter(o=>o.runnerId===me.id).length:0}};
+  }
+  return {code:1,message:'接口不存在'};
+}
+function pub(u){ if(!u)return null; const {password,...rest}=u; return rest; }
+
+/* ---------- 统一请求入口 ---------- */
+async function api(method, path, body){
+  if(!ONLINE) return localApi(method,path,body||{});
+  const opt={method,headers:{'Content-Type':'application/json'}};
+  if(token()) opt.headers['Authorization']='Bearer '+token();
+  if(body!==undefined) opt.body=JSON.stringify(body);
+  const res=await fetch(API_BASE+path,opt);
+  return await res.json();
+}
+
+/* ---------- 初始化 ---------- */
+async function init(){
+  fillSelects();
+  bindEvents();
+  // 探测后端
+  try{
+    const c=new AbortController(); const timer=setTimeout(()=>c.abort(),1500);
+    const res=await fetch(API_BASE+'/meta',{signal:c.signal}); clearTimeout(timer);
+    if(res.ok){ const j=await res.json(); if(j.code===0){ META=j.data; ONLINE=true; } }
+  }catch(_){ ONLINE=false; }
+
+  $('modeTag').textContent = ONLINE ? '● 在线 · 已连接后端' : '● 本地模式 · 离线可用';
+  $('modeTag').className = 'mode-tag'+(ONLINE?' online':'');
+
+  // 恢复登录
+  try{
+    const j=await api('GET','/users/me');
+    if(j.code===0){ CURRENT_USER=j.data; if(!ONLINE) {} }
+    else setToken('');
+  }catch(_){ setToken(''); }
+
+  updateAuthUI();
+  await refresh();
+}
+
+function fillSelects(){
+  const optsC=CAMPUSES.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  const optsT=TYPES.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  const optsS=Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('fType').innerHTML='<option value="">全部类型</option>'+optsT;
+  $('fCampus').innerHTML='<option value="">全部校区</option>'+optsC;
+  $('fStatus').innerHTML='<option value="">全部状态</option>'+optsS;
+  $('pType').innerHTML=optsT;
+  $('pFromCampus').innerHTML=optsC;
+  $('pToCampus').innerHTML=optsC;
+  $('aCampus').innerHTML=optsC;
+}
+
+/* ---------- 事件绑定 ---------- */
+function bindEvents(){
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>switchTab(t.dataset.tab)));
+  document.querySelectorAll('.subtab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.subtab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active'); MINE_TAB=t.dataset.mine; renderMine();
+  }));
+  ['fType','fCampus','fStatus','fSearch'].forEach(id=>$(id).addEventListener('input',renderHall));
+  $('authBtn').addEventListener('click',()=>openAuth('login'));
+  $('logoutBtn').addEventListener('click',doLogout);
+  $('toRegister').addEventListener('click',()=>openAuth('register'));
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).classList.remove('show')));
+  document.querySelectorAll('.modal-mask').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show'); }));
+  $('authForm').addEventListener('submit',doAuth);
+  $('publishBtn').addEventListener('click',doPublish);
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+tab));
+  if(tab==='profile') renderProfile();
+}
+
+/* ---------- 数据刷新 ---------- */
+async function refresh(){
+  try{
+    const [orders,stats]=await Promise.all([api('GET','/orders'),api('GET','/stats')]);
+    if(orders.code===0) ALL_ORDERS=orders.data;
+    if(stats.code===0){
+      $('stTotal').textContent=stats.data.total;
+      $('stPending').textContent=stats.data.pending;
+      $('stAccepted').textContent=stats.data.accepted;
+      $('stCompleted').textContent=stats.data.completed;
+    }
+    renderHall(); renderMine();
+  }catch(e){ toast('数据加载失败：'+e.message,true); }
+}
+
+/* ---------- 渲染订单卡片 ---------- */
+function orderCard(o){
+  const isCreator=CURRENT_USER&&(o.creatorId===CURRENT_USER.id);
+  const isRunner=CURRENT_USER&&(o.runnerId===CURRENT_USER.id);
+  let actions=`<button class="btn btn-ghost" onclick="showDetail('${o.id}')">详情</button>`;
+  if(!CURRENT_USER){
+    actions+=`<button class="btn btn-primary" onclick="needLogin()">登录后接单</button>`;
+  }else{
+    if(o.status==='pending'&&!isCreator) actions+=`<button class="btn btn-primary" onclick="doAction('${o.id}','accept')">接单</button>`;
+    if(o.status==='accepted'&&(isRunner||isCreator)) actions+=`<button class="btn btn-green" onclick="doAction('${o.id}','complete')">标记完成</button>`;
+    if(o.status==='pending'&&isCreator){
+      actions+=`<button class="btn btn-danger" onclick="doAction('${o.id}','cancel')">取消</button>`;
+      actions+=`<button class="btn btn-ghost" onclick="doAction('${o.id}','delete')">删除</button>`;
+    }
+  }
+  return `<div class="order-card">
+    <div class="oc-top">
+      <span class="badge type">${esc(typeName(o.type))}</span>
+      <span class="badge status-${o.status}">${esc(statusName(o.status))}</span>
+    </div>
+    <div class="oc-title">${esc(o.title)}</div>
+    <div class="oc-desc">${esc(o.description)||'（无描述）'}</div>
+    <div class="oc-route">
+      <div class="line"><span class="dot from"></span><span class="camp">${esc(campusName(o.fromCampus))}</span> · ${esc(o.fromLocation)}</div>
+      <div class="line"><span class="dot to"></span><span class="camp">${esc(campusName(o.toCampus))}</span> · ${esc(o.toLocation)}</div>
+    </div>
+    <div class="oc-bottom">
+      <div><div class="reward"><small>¥</small>${esc(o.reward)}</div><div class="oc-meta">${esc(o.creatorName)} · ${fmtTime(o.createdAt)}</div></div>
+    </div>
+    <div class="oc-actions">${actions}</div>
+  </div>`;
+}
+
+function renderHall(){
+  const type=$('fType').value, campus=$('fCampus').value, status=$('fStatus').value, kw=$('fSearch').value.trim();
+  let list=ALL_ORDERS.filter(o=>(!type||o.type===type)&&(!campus||o.fromCampus===campus||o.toCampus===campus)&&(!status||o.status===status)&&(!kw||(o.title+o.description).toLowerCase().includes(kw.toLowerCase())));
+  $('hallList').innerHTML=list.length?list.map(orderCard).join(''):emptyHTML('这里还没有任务，去发布一个吧');
+}
+function renderMine(){
+  const list=ALL_ORDERS.filter(o=> MINE_TAB==='created' ? (CURRENT_USER&&o.creatorId===CURRENT_USER.id) : (CURRENT_USER&&o.runnerId===CURRENT_USER.id));
+  $('mineList').innerHTML=!CURRENT_USER?emptyHTML('请先登录后查看'):(list.length?list.map(orderCard).join(''):emptyHTML(MINE_TAB==='created'?'你还没有发布任务':'你还没有接取任务'));
+}
+function emptyHTML(text){ return `<div class="empty"><span class="icon">📭</span>${text}</div>`; }
+
+/* ---------- 订单操作 ---------- */
+function needLogin(){ toast('请先登录',true); openAuth('login'); }
+async function doAction(id,action){
+  const map={accept:'接单',complete:'完成订单',cancel:'取消订单',delete:'删除订单'};
+  if(action==='delete'&&!confirm('确定删除这个订单吗？')) return;
+  const method=action==='delete'?'DELETE':'POST';
+  const path=action==='delete'?`/orders/${id}`:`/orders/${id}/${action}`;
+  const j=await api(method,path,{});
+  toast(j.message||(map[action]+(j.code===0?'成功':'失败')),j.code!==0);
+  if(j.code===0) await refresh();
+}
+async function showDetail(id){
+  const j=await api('GET','/orders/'+id);
+  if(j.code!==0){ toast(j.message,true); return; }
+  const o=j.data;
+  $('detailBody').innerHTML=`
+    <div class="detail-row"><span>标题</span><b>${esc(o.title)}</b></div>
+    <div class="detail-row"><span>类型</span><b>${esc(typeName(o.type))}</b></div>
+    <div class="detail-row"><span>状态</span><b>${esc(statusName(o.status))}</b></div>
+    <div class="detail-row"><span>描述</span><b>${esc(o.description)||'-'}</b></div>
+    <div class="detail-row"><span>起点</span><b>${esc(campusName(o.fromCampus))} · ${esc(o.fromLocation)}</b></div>
+    <div class="detail-row"><span>终点</span><b>${esc(campusName(o.toCampus))} · ${esc(o.toLocation)}</b></div>
+    <div class="detail-row"><span>酬劳</span><b style="color:var(--red)">¥${esc(o.reward)}</b></div>
+    <div class="detail-row"><span>发布人</span><b>${esc(o.creatorName)}</b></div>
+    <div class="detail-row"><span>接单人</span><b>${esc(o.runnerName)||'-'}</b></div>
+    <div class="detail-row"><span>发布时间</span><b>${fmtTime(o.createdAt)}</b></div>`;
+  $('detailMask').classList.add('show');
+}
+
+/* ---------- 发布 ---------- */
+async function doPublish(){
+  if(!CURRENT_USER){ toast('请先登录再发布',true); openAuth('login'); return; }
+  const body={
+    title:$('pTitle').value.trim(), description:$('pDesc').value.trim(), type:$('pType').value,
+    reward:$('pReward').value, fromCampus:$('pFromCampus').value, fromLocation:$('pFrom').value.trim(),
+    toCampus:$('pToCampus').value, toLocation:$('pTo').value.trim()
+  };
+  if(!body.title||!body.fromLocation||!body.toLocation){ toast('请填写标题和起终点位置',true); return; }
+  const j=await api('POST','/orders',body);
+  toast(j.message||(j.code===0?'发布成功':'发布失败'),j.code!==0);
+  if(j.code===0){
+    ['pTitle','pDesc','pFrom','pTo'].forEach(id=>$(id).value='');
+    switchTab('hall'); await refresh();
+  }
+}
+
+/* ---------- 登录 / 注册 ---------- */
+let authMode='login';
+function openAuth(mode){
+  authMode=mode;
+  const reg=mode==='register';
+  $('authTitle').textContent=reg?'注册账号':'登录';
+  $('authSubmit').textContent=reg?'注册':'登录';
+  $('authSwitch').innerHTML=reg?'已有账号？<a id="toLogin">去登录</a>':'还没有账号？<a id="toRegister">立即注册</a>';
+  ['aNickField','aPhoneField','aRoleField','aCampusField'].forEach(id=>$(id).style.display=reg?'':'none');
+  $('toRegister')?.addEventListener('click',()=>openAuth('register'));
+  $('toLogin')?.addEventListener('click',()=>openAuth('login'));
+  $('authMask').classList.add('show');
+}
+async function doAuth(e){
+  e.preventDefault();
+  const body={username:$('aUser').value.trim(),password:$('aPass').value};
+  const path=authMode==='register'?'/users/register':'/users/login';
+  if(authMode==='register'){ body.nick=$('aNick').value.trim(); body.phone=$('aPhone').value.trim(); body.role=$('aRole').value; body.campus=$('aCampus').value; }
+  const j=await api('POST',path,body);
+  toast(j.message||(j.code===0?'成功':'失败'),j.code!==0);
+  if(j.code===0){
+    CURRENT_USER=j.data.user;
+    if(ONLINE) setToken(j.data.token); else localStorage.setItem('campus_errand_local_uid',j.data.user.id);
+    $('authMask').classList.remove('show');
+    $('aPass').value='';
+    updateAuthUI(); await refresh();
+  }
+}
+function doLogout(){
+  setToken(''); if(!ONLINE) localStorage.removeItem('campus_errand_local_uid');
+  CURRENT_USER=null; updateAuthUI(); renderHall(); renderMine(); toast('已退出登录');
+}
+function updateAuthUI(){
+  if(CURRENT_USER){
+    $('authBtn').style.display='none'; $('userChip').style.display='flex';
+    $('navName').textContent=CURRENT_USER.nickname||CURRENT_USER.username;
+    $('navAvatar').textContent=(CURRENT_USER.nickname||CURRENT_USER.username).slice(0,1);
+  }else{
+    $('authBtn').style.display=''; $('userChip').style.display='none';
+  }
+}
+
+/* ---------- 个人中心 ---------- */
+async function renderProfile(){
+  if(!CURRENT_USER){ $('profileBox').innerHTML=`<div class="empty"><span class="icon">🔒</span>请先登录查看个人中心</div>`; return; }
+  const st=await api('GET','/stats');
+  const d=st.code===0?st.data:{};
+  $('profileBox').innerHTML=`<div class="profile-grid">
+    <div class="profile-card">
+      <div class="big-avatar">${esc((CURRENT_USER.nickname||CURRENT_USER.username).slice(0,1))}</div>
+      <h3>${esc(CURRENT_USER.nickname||CURRENT_USER.username)}</h3>
+      <div class="role">${{customer:'发布者',runner:'跑腿员',both:'发布者 / 跑腿员'}[CURRENT_USER.role]||'用户'}</div>
+      <div class="info-list">
+        <div><span>用户名</span><b>${esc(CURRENT_USER.username)}</b></div>
+        <div><span>所在校区</span><b>${esc(campusName(CURRENT_USER.campus))}</b></div>
+        <div><span>手机号</span><b>${esc(CURRENT_USER.phone)||'-'}</b></div>
+      </div>
+    </div>
+    <div class="overview-card">
+      <h3>数据概览</h3>
+      <div class="mini-stats">
+        <div class="mini-stat"><b>${d.myPublished??0}</b><span>我发布的</span></div>
+        <div class="mini-stat"><b>${d.myAccepted??0}</b><span>我接取的</span></div>
+        <div class="mini-stat"><b>${d.completed??0}</b><span>已完成</span></div>
+        <div class="mini-stat"><b>${d.total??0}</b><span>全站任务</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+init();
+</script>
+</body>
+</html>
