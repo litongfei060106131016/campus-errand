@@ -7,25 +7,37 @@
 ```
 campus-errand/
 ├── frontend/
-│   └── index.html          # 前端页面（所有 CSS + JS 内嵌在这一个文件里）
+│   └── index.html            # 前端页面（所有 CSS + JS 内嵌在这一个文件里）
+├── functions/
+│   └── api/[[path]].js       # Cloudflare Pages Functions：线上 API（配 D1 数据库）
 ├── backend/
-│   ├── server.js           # 后端服务入口（Node.js 原生，零依赖）
-│   ├── store.js            # 数据存储层（JSON 文件持久化）
-│   └── data/
-│       └── db.json         # 数据文件（首次运行自动生成，含演示数据）
+│   ├── server.js             # 本地后端入口（Node.js 原生，零依赖）
+│   ├── store.js              # 本地数据存储层（JSON 文件）
+│   ├── schema.sql            # D1 数据库建表语句
+│   └── data/db.json          # 本地数据文件（首次运行自动生成）
 ├── api/
-│   ├── router.js           # API 路由处理模块
-│   └── API接口文档.md       # 完整接口文档
-└── README.md               # 本说明文件
+│   ├── router.js             # 本地 API 路由处理模块
+│   ├── worker.js             # Cloudflare Worker 版后端（独立部署时使用）
+│   └── API接口文档.md         # 完整接口文档
+├── wrangler.toml             # Cloudflare Pages + D1 绑定配置
+└── README.md                 # 本说明文件
 ```
 
-## 🚀 两种使用方式
+## 🌐 线上地址（多用户共享数据）
+
+**https://campus-errand-3rg.pages.dev/**
+
+线上版本使用 Cloudflare Pages + D1 数据库，前端与 API 同域（`/api/*`），所有用户共享同一份数据：你发布的订单别人能看到，别人接单你也能看到。页面顶部显示 **「在线 · 已连接后端」** 即表示数据实时共享。
+
+> 演示账号：`demo` / `123456`（也可自行注册，注册后即可发布/接单）
+
+## 🚀 本地使用方式
 
 ### 方式一：直接双击打开（最简单，本地模式）
 
-直接双击 `frontend/index.html` 用浏览器打开即可。此时页面顶部会显示 **「本地模式 · 离线可用」**，数据保存在浏览器 localStorage 中，功能完全可用（登录、发布、接单、完成等）。
+直接双击 `frontend/index.html` 用浏览器打开即可。此时页面顶部会显示 **「本地模式 · 离线可用」**，数据保存在浏览器 localStorage 中，功能可用但**仅本机可见**（与其他用户不共享）。
 
-> 演示账号：`demo` / `123456`（也可以自己注册）
+> 本地模式适合体验功能；要多用户共享请用线上地址或下面的本地后端。
 
 ### 方式二：启动后端（完整模式，多用户共享数据）
 
