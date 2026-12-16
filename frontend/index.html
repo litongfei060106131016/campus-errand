@@ -317,7 +317,12 @@
 const CAMPUSES = [{id:'east',name:'东校区'},{id:'west',name:'西校区'}];
 const TYPES = [{id:'express',name:'取快递'},{id:'food',name:'带外卖/代买'},{id:'print',name:'打印资料'},{id:'other',name:'其他'}];
 const STATUS = {pending:'待接单',accepted:'进行中',completed:'已完成',cancelled:'已取消'};
-const API_BASE = (location.protocol === 'file:') ? 'http://localhost:3000/api' : '/api';
+// 线上共享 API 地址（Cloudflare Pages Functions + D1，所有用户共享同一份数据）
+const ONLINE_API = 'https://campus-errand-3rg.pages.dev/api';
+// 默认始终连线上共享后端；仅当网址带 ?local 参数时才连本机 localhost:3000 做调试
+const API_BASE = (location.protocol === 'file:' && /[?&]local\b/.test(location.search))
+  ? 'http://localhost:3000/api'
+  : (location.protocol === 'file:' ? ONLINE_API : '/api');
 const DB_KEY = 'campus_errand_db';
 const TOKEN_KEY = 'campus_errand_token';
 
@@ -459,12 +464,18 @@ async function api(method, path, body){
 async function init(){
   fillSelects();
   bindEvents();
-  // 探测后端
-  try{
-    const c=new AbortController(); const timer=setTimeout(()=>c.abort(),1500);
-    const res=await fetch(API_BASE+'/meta',{signal:c.signal}); clearTimeout(timer);
-    if(res.ok){ const j=await res.json(); if(j.code===0){ META=j.data; ONLINE=true; } }
-  }catch(_){ ONLINE=false; }
+  // 探测后端（超时放宽到 8 秒，失败重试一次，避免网络稍慢就误判为本地模式）
+  async function probe(){
+    const c=new AbortController(); const timer=setTimeout(()=>c.abort(),8000);
+    try{
+      const res=await fetch(API_BASE+'/meta',{signal:c.signal});
+      if(res.ok){ const j=await res.json(); if(j.code===0){ META=j.data; ONLINE=true; return true; } }
+    }catch(_){}
+    finally{ clearTimeout(timer); }
+    return false;
+  }
+  ONLINE = await probe();
+  if(!ONLINE) ONLINE = await probe();
 
   $('modeTag').textContent = ONLINE ? '● 在线 · 已连接后端' : '● 本地模式 · 离线可用';
   $('modeTag').className = 'mode-tag'+(ONLINE?' online':'');
