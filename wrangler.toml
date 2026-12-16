@@ -1,0 +1,8 @@
+name = "campus-errand"
+pages_build_output_dir = "./frontend"
+compatibility_date = "2026-12-16"
+
+[[d1_databases]]
+binding = "campus_errand_db"
+database_name = "campus-errand-db"
+database_id = "b505ee62-b1b5-4339-b0f1-a27d48fa0a83"
